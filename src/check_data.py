@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-DATA = Path(__file__).parent / "data"
+DATA = Path(__file__).parent.parent / "data"
 
 train = pd.read_csv(DATA / "train_test.csv", parse_dates=["date"])
 valid = pd.read_csv(DATA / "validation.csv", parse_dates=["date"])

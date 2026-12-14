@@ -10,7 +10,7 @@ import pandas as pd
 
 from clean_data import clean_features, compare_with_similar_trips, load_data, remove_extreme_prices
 
-CHARTS = Path(__file__).parent / "eda_charts"
+CHARTS = Path(__file__).parent.parent / "eda_charts"
 BLUE, ORANGE, INK, GRAY, GRID = "#257de0", "#f47230", "#191919", "#666666", "#e7e7e7"
 BLUE_TO_RED = LinearSegmentedColormap.from_list("blue_red", ["#257de0", "#efefef", "#dc3c3d"])
 WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]

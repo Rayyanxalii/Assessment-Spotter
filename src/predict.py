@@ -6,7 +6,7 @@ import pandas as pd
 from clean_data import DATA, clean_features, load_data, remove_extreme_prices
 from train_model import add_features, make_linear_model
 
-PREDICTIONS_FILE = Path(__file__).parent / "validation_predictions.csv"
+PREDICTIONS_FILE = Path(__file__).parent.parent / "validation_predictions.csv"
 DECEMBER_FILE = DATA / "december_chart_inputs.csv"
 
 

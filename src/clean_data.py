@@ -3,7 +3,7 @@ from pathlib import Path
 
 import pandas as pd
 
-DATA = Path(__file__).parent / "data"
+DATA = Path(__file__).parent.parent / "data"
 
 # A normal price is 0.85 to 1.4 times the typical price of similar trips.
 # Nothing falls between that and these limits, so no good rows are lost.
