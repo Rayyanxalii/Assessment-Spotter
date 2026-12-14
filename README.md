@@ -17,8 +17,8 @@ I trained on January to August and tested on September and October. The numbers 
 
 | | Simple baseline | My model |
 |---|---|---|
-| Normal prices | $77.15 | **$40.72** (1.8%) |
-| All loads, including extreme prices | $132.86 | **$96.77** (4.3%) |
+| Normal prices | $77.15 | **$38.29** (1.65%) |
+| All loads, including extreme prices | $132.86 | **$94.36** (4.2%) |
 
 The baseline is distance x the typical price per mile for that trailer type and trip length. "Extreme prices" are the 1.5% of test loads priced below half or above double what similar trips cost. They look like data errors, so I report the results both ways.
 
@@ -48,27 +48,52 @@ I always test on months that come after the training months, because the real ta
 
 | Purpose | Train | Test |
 |---|---|---|
-| Choose the model | January-April | May-June |
-| Choose the model | January-June | July-August |
+| Practice test 1: compare all models | January-April | May-June |
+| Practice test 2: compare all models | January-June | July-August |
 | Final check | January-August | September-October |
 | Final predictions | January-October | November-December |
 
 ## The model
 
-I use Ridge regression, which is linear regression with a penalty on large weights. It predicts the logarithm of the price, so each effect works as a percentage.
+The model works in two steps:
 
-| Average error, normal prices | Baseline | Gradient boosting | Ridge |
+1. **Ridge regression** predicts the price. It is linear regression with a penalty on large weights. It learns the main rules, such as distance, trailer type and how prices move over time.
+2. **Gradient boosting** corrects the small patterns Ridge missed. It does not see the trend and market columns, because tree models struggle to follow prices beyond the levels they were trained on.
+
+Both learn on a log scale, so effects work as percentages.
+
+I compared 15 models on the two practice tests, using the same split. The tree models other than CatBoost used the coordinates without the city names. The numbers are the average error per load on normal prices:
+
+| Model | Type | May-June | July-August |
 |---|---|---|---|
-| May-June | $148.97 | $54.04 | **$40.43** |
-| July-August | $81.56 | $50.92 | **$39.86** |
+| **Ridge + gradient boosting (submitted)** | Combined | **$39** | **$38** |
+| Huber | Linear | $41 | $39 |
+| Ridge | Linear | $40 | $40 |
+| Plain linear regression | Linear | $42 | $39 |
+| ElasticNet | Linear | $42 | $44 |
+| CatBoost | Trees | $51 | $35 |
+| Lasso | Linear | $43 | $46 |
+| XGBoost | Trees | $49 | $46 |
+| LightGBM | Trees | $53 | $50 |
+| Gradient boosting (scikit-learn) | Trees | $54 | $51 |
+| Random forest | Trees | $82 | $50 |
+| Extra trees | Trees | $90 | $53 |
+| Neural network (average of 3 runs) | Other | $68 | $119 |
+| Single decision tree | Trees | $99 | $94 |
+| K-nearest neighbors | Other | $203 | $141 |
+| Baseline price rule | No learning | $149 | $82 |
 
-Ridge won because prices move over time. Tree models struggle to predict price levels they have not seen, while a linear model can follow a trend forward.
+- **Why the combined model:** it beat Ridge alone in all four practice periods I tried ($37.68 against $39.51 on average), and again in the final check ($38.29 against $40.72).
+- **Linear models did well** because prices move over time, and a linear model can follow a trend forward. Tree models on their own struggled.
+- **CatBoost** won July-August but was clearly worse in May-June. Over four practice periods it averaged $46.
+
+`src/train_model.py` repeats the comparison for the baseline, Ridge, gradient boosting and the combined model. The other models were side experiments with sensible but untuned settings, and their code is not included.
 
 The main features I added are the log of the distance, the weekday, the number of days since 1 January, how close the date is to the end of a quarter, and curved effects for the coordinates. Cities the model has never seen are priced from their coordinates.
 
 ## The December predictions
 
-The December file has no `market_index`, so I use each day's average from the November-December loads. The price rises from $817 to $875 over the month. The weekly waves come mostly from the market, and the climb comes mainly from the end of the quarter.
+The December file has no `market_index`, so I use each day's average from the November-December loads. The price rises from $825 to $883 over the month. The weekly waves come mostly from the market, and the climb comes mainly from the end of the quarter.
 
 ![December predictions](scorer_results/candidate_december.png)
 

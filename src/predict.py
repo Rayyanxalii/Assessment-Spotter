@@ -4,14 +4,14 @@ from pathlib import Path
 import pandas as pd
 
 from clean_data import DATA, clean_features, load_data, remove_extreme_prices
-from train_model import add_features, make_linear_model
+from train_model import CombinedModel, add_features
 
 PREDICTIONS_FILE = Path(__file__).parent.parent / "validation_predictions.csv"
 DECEMBER_FILE = DATA / "december_chart_inputs.csv"
 
 
 def train_final_model(train):
-    return make_linear_model().fit(add_features(train), train["posted_rate"])
+    return CombinedModel().fit(add_features(train), train["posted_rate"])
 
 
 def save_validation_predictions(model, validation):

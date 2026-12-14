@@ -1,4 +1,4 @@
-"""Step 5: build features, compare two models, and check the winner on unseen months."""
+"""Step 5: build features, compare the models, and check the winner on later months."""
 import numpy as np
 import pandas as pd
 from sklearn.compose import TransformedTargetRegressor, make_column_transformer
@@ -17,6 +17,8 @@ QUARTER_END_DAYS = 30
 # Lowest average error in a GridSearchCV over four practice periods, April to August
 RIDGE_ALPHA = 30
 CATEGORIES = ["equipment", "weekday", "pickup", "delivery"]
+# Only Ridge sees these, because trees cannot follow prices beyond the levels they were trained on
+TREND_FEATURES = ["market_index", "days_since_start", "quarter_end"]
 
 
 def add_features(df):
@@ -56,15 +58,31 @@ def make_linear_model():
     return predict_log_price(make_pipeline(prepare, Ridge(alpha=RIDGE_ALPHA)))
 
 
-def make_boosting_model():
+def make_boosting_model(max_iter=800, learning_rate=0.05):
     prepare = make_column_transformer(
         (OneHotEncoder(sparse_output=False), ["equipment", "weekday"]),
         ("drop", ["pickup", "delivery"]),
         remainder="passthrough",
     )
     trees = HistGradientBoostingRegressor(
-        max_iter=800, learning_rate=0.05, max_leaf_nodes=15, min_samples_leaf=40, random_state=0)
+        max_iter=max_iter, learning_rate=learning_rate, max_leaf_nodes=15, min_samples_leaf=40, random_state=0)
     return predict_log_price(make_pipeline(prepare, trees))
+
+
+class CombinedModel:
+    """Ridge predicts the price, then gradient boosting corrects the small patterns it missed."""
+
+    def fit(self, features, prices):
+        self.ridge = make_linear_model().fit(features, prices)
+        # 1.05 means the real price was 5% above Ridge's prediction
+        correction = prices / self.ridge.predict(features)
+        # Fewer, gentler steps than the stand-alone model, because only small corrections are left
+        self.boosting = make_boosting_model(max_iter=300, learning_rate=0.03)
+        self.boosting.fit(features.drop(columns=TREND_FEATURES), correction)
+        return self
+
+    def predict(self, features):
+        return self.ridge.predict(features) * self.boosting.predict(features.drop(columns=TREND_FEATURES))
 
 
 def train_and_predict(model, train, test):
@@ -77,13 +95,15 @@ def main():
         train, test = split_by_date(start, end)
         print(f"\n===== Practice test: {name} =====")
         print_errors("Baseline", test, predict_baseline(train, test))
-        print_errors("Linear regression", test, train_and_predict(make_linear_model(), train, test))
+        print_errors("Ridge", test, train_and_predict(make_linear_model(), train, test))
         print_errors("Gradient boosting", test, train_and_predict(make_boosting_model(), train, test))
+        print_errors("Ridge + gradient boosting", test, train_and_predict(CombinedModel(), train, test))
 
     train, test = split_by_date()
     print("\n===== Final check: September-October =====")
     print_errors("Baseline", test, predict_baseline(train, test))
-    print_errors("Linear regression", test, train_and_predict(make_linear_model(), train, test))
+    print_errors("Ridge", test, train_and_predict(make_linear_model(), train, test))
+    print_errors("Ridge + gradient boosting", test, train_and_predict(CombinedModel(), train, test))
 
 
 if __name__ == "__main__":
