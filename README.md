@@ -1,5 +1,7 @@
 # Freight Rate Prediction
 
+**By Rayyan**
+
 This project predicts the price of freight loads: truck trips that carry goods from one city to another. It is my solution to Spotter's Machine Learning Engineer assessment.
 
 ## The problem
@@ -21,6 +23,20 @@ I trained on January to August and tested on September and October. The numbers 
 | All loads, including extreme prices | $132.86 | **$94.36** (4.2%) |
 
 The baseline is distance x the typical price per mile for that trailer type and trip length. "Extreme prices" are the 1.5% of test loads priced below half or above double what similar trips cost. They look like data errors, so I report the results both ways.
+
+### All metrics
+
+This is a regression problem, so I use error metrics. Accuracy, precision, recall and F1 are for predicting categories. MAE is my main metric because it reads directly as dollars per load.
+
+| Metric | Baseline, normal prices | My model, normal prices | Baseline, all loads | My model, all loads |
+|---|---|---|---|---|
+| **MAE**: average error in dollars | $77.15 | **$38.29** | $132.86 | **$94.36** |
+| **RMSE**: like MAE, but large errors count more | $105.81 | **$55.26** | $638.33 | **$630.12** |
+| **MAPE**: average error as a percentage | 3.48% | **1.65%** | 5.99% | **4.17%** |
+| **R²**: share of price differences explained, 1 is perfect | 0.994 | **0.998** | 0.825 | **0.830** |
+| **Within 5% of the real price** | 75.1% | **98.5%** | 74.0% | **97.0%** |
+
+R² is high even for the baseline because distance explains most of the price, so it does not separate the models well.
 
 ## What I found in the data
 
