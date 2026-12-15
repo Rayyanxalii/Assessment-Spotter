@@ -1,8 +1,4 @@
-"""Compare 15 models on four practice periods. This is how the final model was chosen.
 
-Needs extra libraries: python -m pip install -r requirements-compare.txt
-Takes about 15 minutes, mostly because of CatBoost.
-"""
 import numpy as np
 import pandas as pd
 from sklearn.compose import make_column_transformer
